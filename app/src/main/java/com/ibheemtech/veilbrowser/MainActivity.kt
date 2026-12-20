@@ -43,7 +43,7 @@ class MainActivity : Activity() {
         }
         address = EditText(this).apply {
             hint = "Search privately or enter address"
-            singleLine = true
+            setSingleLine(true)
             textSize = 14f
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
