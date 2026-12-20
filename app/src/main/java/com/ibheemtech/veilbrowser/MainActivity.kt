@@ -158,7 +158,6 @@ class MainActivity : Activity() {
             cacheMode = WebSettings.LOAD_DEFAULT
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
                 forceDark = if (darkMode) WebSettings.FORCE_DARK_ON else WebSettings.FORCE_DARK_OFF
-                forceDarkStrategy = WebSettings.FORCE_DARK_STRATEGY_USER_AGENT_DARKENING_ONLY
             }
         }
         browser.setBackgroundColor(if (darkMode) Color.rgb(18, 23, 32) else Color.WHITE)
@@ -339,7 +338,6 @@ class MainActivity : Activity() {
                 tab.setBackgroundColor(if (darkMode) Color.rgb(18, 23, 32) else Color.WHITE)
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
                     tab.settings.forceDark = if (darkMode) WebSettings.FORCE_DARK_ON else WebSettings.FORCE_DARK_OFF
-                    tab.settings.forceDarkStrategy = WebSettings.FORCE_DARK_STRATEGY_USER_AGENT_DARKENING_ONLY
                 }
                 tab.reload()
             }
