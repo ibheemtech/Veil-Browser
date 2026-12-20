@@ -154,7 +154,12 @@ class MainActivity : Activity() {
             setSupportMultipleWindows(false)
             safeBrowsingEnabled = true
             cacheMode = WebSettings.LOAD_DEFAULT
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                forceDark = if (darkMode) WebSettings.FORCE_DARK_ON else WebSettings.FORCE_DARK_OFF
+                forceDarkStrategy = WebSettings.FORCE_DARK_STRATEGY_USER_AGENT_DARKENING_ONLY
+            }
         }
+        browser.setBackgroundColor(if (darkMode) Color.rgb(18, 23, 32) else Color.WHITE)
         browser.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val uri = request?.url ?: return false
@@ -167,6 +172,7 @@ class MainActivity : Activity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 address.setText(url ?: "")
                 progress.visibility = View.GONE
+                applyWebPageTheme()
             }
         }
         browser.webChromeClient = object : WebChromeClient() {
@@ -288,6 +294,21 @@ class MainActivity : Activity() {
         address.setBackgroundColor(Color.TRANSPARENT)
         progress.progressTintList = android.content.res.ColorStateList.valueOf(accent)
         listOf(navHome, navTabs, navPrivacy, navSettings).forEach { it.setTextColor(textMuted) }
+        if (::browser.isInitialized) {
+            browser.setBackgroundColor(if (darkMode) Color.rgb(18, 23, 32) else Color.WHITE)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                browser.settings.forceDark = if (darkMode) WebSettings.FORCE_DARK_ON else WebSettings.FORCE_DARK_OFF
+                browser.settings.forceDarkStrategy = WebSettings.FORCE_DARK_STRATEGY_USER_AGENT_DARKENING_ONLY
+            }
+            browser.reload()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun applyWebPageTheme() {
+        if (!darkMode || android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) return
+        val css = "(function(){var id='veil-browser-theme';var old=document.getElementById(id);if(old)old.remove();var s=document.createElement('style');s.id=id;s.textContent='html{color-scheme:dark!important;background:#121720!important}body{background-color:#121720!important;color:#e8edf5!important}';(document.head||document.documentElement).appendChild(s);})();"
+        browser.evaluateJavascript(css, null)
     }
 
     private fun clearSession() {
