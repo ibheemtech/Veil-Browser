@@ -33,7 +33,8 @@ class MainActivity : Activity() {
     private lateinit var navSettings: TextView
     private var darkMode = true
     private var accent = Color.rgb(67, 142, 255)
-    private var pageCount = 1
+    private val tabs = mutableListOf<WebView>()
+    private var activeTabIndex = 0
     private val prefs by lazy { getSharedPreferences("veil_preferences", MODE_PRIVATE) }
 
     private val background get() = if (darkMode) Color.rgb(12, 17, 27) else Color.rgb(246, 248, 252)
@@ -47,6 +48,7 @@ class MainActivity : Activity() {
         accent = prefs.getInt("accent", Color.rgb(67, 142, 255))
         buildInterface()
         configureBrowser()
+        tabs.add(browser)
         if (savedInstanceState == null) browser.loadUrl("https://duckduckgo.com")
         else browser.restoreState(savedInstanceState)
     }
@@ -206,12 +208,50 @@ class MainActivity : Activity() {
         }
 
     private fun showTabs() {
+        if (tabs.isEmpty()) createNewTab()
+        val labels = tabs.mapIndexed { index, tab ->
+            val title = tab.title?.takeIf { it.isNotBlank() } ?: tab.url ?: "New tab"
+            (if (index == activeTabIndex) "✓ " else "") + title.take(42)
+        }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle("Your tabs")
-            .setMessage("You currently have $pageCount private browsing tab open.")
-            .setPositiveButton("Continue browsing", null)
-            .setNeutralButton("New tab") { _, _ -> pageCount++; browser.loadUrl("https://duckduckgo.com") }
+            .setTitle("Open tabs (${tabs.size})")
+            .setItems(labels) { _, which -> switchToTab(which) }
+            .setPositiveButton("New tab") { _, _ -> createNewTab() }
+            .setNeutralButton("Close current tab") { _, _ -> closeCurrentTab() }
+            .setNegativeButton("Done", null)
             .show()
+    }
+
+    private fun createNewTab() {
+        val newBrowser = WebView(this)
+        browser = newBrowser
+        configureBrowser()
+        tabs.add(newBrowser)
+        activeTabIndex = tabs.lastIndex
+        pageArea.removeAllViews()
+        pageArea.addView(browser, LinearLayout.LayoutParams(-1, -1))
+        browser.loadUrl("https://duckduckgo.com")
+    }
+
+    private fun switchToTab(index: Int) {
+        if (index !in tabs.indices) return
+        activeTabIndex = index
+        browser = tabs[index]
+        pageArea.removeAllViews()
+        pageArea.addView(browser, LinearLayout.LayoutParams(-1, -1))
+        address.setText(browser.url ?: "")
+    }
+
+    private fun closeCurrentTab() {
+        if (tabs.isEmpty()) return
+        val closing = tabs.removeAt(activeTabIndex)
+        pageArea.removeView(closing)
+        closing.stopLoading()
+        closing.loadUrl("about:blank")
+        closing.destroy()
+        if (tabs.isEmpty()) { createNewTab(); return }
+        activeTabIndex = (activeTabIndex - 1).coerceAtLeast(0).coerceAtMost(tabs.lastIndex)
+        switchToTab(activeTabIndex)
     }
 
     private fun showPrivacy() {
@@ -295,12 +335,14 @@ class MainActivity : Activity() {
         progress.progressTintList = android.content.res.ColorStateList.valueOf(accent)
         listOf(navHome, navTabs, navPrivacy, navSettings).forEach { it.setTextColor(textMuted) }
         if (::browser.isInitialized) {
-            browser.setBackgroundColor(if (darkMode) Color.rgb(18, 23, 32) else Color.WHITE)
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                browser.settings.forceDark = if (darkMode) WebSettings.FORCE_DARK_ON else WebSettings.FORCE_DARK_OFF
-                browser.settings.forceDarkStrategy = WebSettings.FORCE_DARK_STRATEGY_USER_AGENT_DARKENING_ONLY
+            tabs.forEach { tab ->
+                tab.setBackgroundColor(if (darkMode) Color.rgb(18, 23, 32) else Color.WHITE)
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    tab.settings.forceDark = if (darkMode) WebSettings.FORCE_DARK_ON else WebSettings.FORCE_DARK_OFF
+                    tab.settings.forceDarkStrategy = WebSettings.FORCE_DARK_STRATEGY_USER_AGENT_DARKENING_ONLY
+                }
+                tab.reload()
             }
-            browser.reload()
         }
     }
 
